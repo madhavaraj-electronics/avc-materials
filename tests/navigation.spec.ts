@@ -14,28 +14,42 @@ for (const width of [375, 768, 1440])
     await page.getByText("Semester 4", { exact: true }).click();
     await expect(page.getByRole("heading", { name: "Log in" })).toBeVisible();
   });
-test("approved student navigates subject and unit using a fixture API", async ({
-  context,
-  page,
-}) => {
-  await context.addCookies([
-    { name: "portal", value: "fixture", url: "http://127.0.0.1:3317" },
-  ]);
-  await page.route("**/api/workspace", (route) =>
-    route.fulfill({
-      json: {
-        profile: { approved: true },
-        subjects: [{ id: "example", name: "Fixture subject", units: 3 }],
-        categories: [],
-        items: [],
-      },
-    }),
-  );
+test("a forged session cookie cannot unlock protected departments", async ({ context, page }) => {
+  await context.addCookies([{ name: "portal", value: "fixture", url: "http://127.0.0.1:3317" }]);
   await page.goto("/departments/1/1");
-  await page.getByText("Fixture subject").click();
-  await page.getByText("Unit 2").click();
-  await expect(page).toHaveURL(/subject=example&unit=2/);
-  await expect(page.getByText("No materials here yet.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Log in" })).toBeVisible();
+  await expect(page.getByText("Fixture subject")).toHaveCount(0);
+});
+test("registration sends a POST and displays the verification step", async ({ page }) => {
+  await page.route("**/api/register", async (route) => {
+    expect(route.request().method()).toBe("POST");
+    expect(route.request().postDataJSON()).toMatchObject({
+      full_name: "Test Student", email: "student@example.org", password: "secret",
+    });
+    await route.fulfill({ json: { next: "verify", message: "Check your email" } });
+  });
+  await page.goto("/register");
+  await page.getByLabel("Full name").fill("Test Student");
+  await page.getByLabel("Email address").fill("student@example.org");
+  await page.locator('input[name="password"]').fill("secret");
+  await page.getByRole("button", { name: "Register", exact: true }).click();
+  await expect(page.getByText("Check your email", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Verify email" })).toBeVisible();
+  expect(page.url()).not.toContain("secret");
+});
+test("native registration POST never exposes credentials in a URL", async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.goto("http://127.0.0.1:3317/register");
+  await page.getByLabel("Full name").fill("Test Student");
+  await page.getByLabel("Email address").fill("student@example.org");
+  await page.locator('input[name="password"]').fill("secret");
+  const response = page.waitForResponse((r) => r.url().endsWith("/api/register") && r.request().method() === "POST");
+  await page.getByRole("button", { name: "Register", exact: true }).click();
+  expect((await response).status()).toBe(303);
+  await expect(page).toHaveURL(/\/register\?error=config$/);
+  expect(page.url()).not.toContain("secret");
+  await context.close();
 });
 test("unconfigured server fails closed", async ({ request }) => {
   for (const endpoint of [

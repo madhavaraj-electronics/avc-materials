@@ -216,12 +216,28 @@ export async function POST(
   { params }: { params: Promise<{ action: string }> },
 ) {
   const headers = { "Cache-Control": "private,no-store" };
+  const { action } = await params;
+  const nativeAuth = ["register", "login", "admin-login", "verify", "forgot", "reset"].includes(action)
+    && (req.headers.get("content-type") || "").startsWith("application/x-www-form-urlencoded")
+    && (req.headers.get("accept") || "").includes("text/html");
   try {
-    const r = await handle(req, (await params).action);
+    const r = await handle(req, action);
+    if (nativeAuth && !(r instanceof Response)) {
+      const response = r as { redirect?: string; next?: string };
+      const target = response.redirect || (response.next === "verify" || response.next === "reset"
+        ? `/${response.next}?notice=${response.next}` : "/login");
+      // Native form submission must never put passwords or account details in the URL.
+      return new Response(null, { status: 303, headers: { ...headers, Location: target } });
+    }
     return r instanceof Response ? r : Response.json(r, { headers });
   } catch (e) {
     const status =
       e instanceof Denied ? e.status : e instanceof z.ZodError ? 400 : 500;
+    if (nativeAuth) {
+      const page = action === "admin-login" ? "/admin/login" : "/" + action;
+      const reason = status === 503 ? "config" : status === 429 ? "rate_limit" : status === 400 ? "invalid_input" : status === 403 && !isOriginAllowed(req) ? "origin" : "auth_failed";
+      return new Response(null, { status: 303, headers: { ...headers, Location: `${page}?error=${reason}` } });
+    }
     return Response.json(
       {
         error:
