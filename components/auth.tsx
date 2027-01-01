@@ -22,6 +22,10 @@ const QUERY_ERRORS: Record<string, string> = {
   config: "Supabase server credentials are not configured yet.",
   verification_failed: "Email verification link is invalid or expired. Request a new code or link.",
   missing_code: "Email verification code is missing from the link.",
+  invalid_input: "Check your details and try again.",
+  origin: "This request was rejected. Open the portal directly and try again.",
+  rate_limit: "Too many attempts. Wait a minute and try again.",
+  auth_failed: "Authentication failed. Check your credentials or try again.",
 };
 
 export default function Auth({
@@ -52,11 +56,15 @@ export default function Auth({
     const params = new URLSearchParams(window.location.search);
     const err = params.get("error");
     const verified = params.get("verified");
-    if (!err && verified !== "1") return;
+    const notice = params.get("notice");
+    if (!err && verified !== "1" && !notice) return;
     const frame = requestAnimationFrame(() => {
       if (err && QUERY_ERRORS[err]) {
         setTone("error");
         setMessage(QUERY_ERRORS[err]);
+      } else if (notice === "verify" || notice === "reset") {
+        setTone("info");
+        setMessage("Check your email for the confirmation or reset code, then enter it below.");
       } else if (verified === "1") {
         setTone("success");
         setMessage("Email verified! You can now log in with your email and password.");
@@ -118,6 +126,8 @@ export default function Auth({
 
       <form
         className="stack"
+        method="post"
+        action={"/api/" + action}
         noValidate
         onSubmit={async (e) => {
           e.preventDefault();

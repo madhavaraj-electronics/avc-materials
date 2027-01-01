@@ -1,4 +1,5 @@
 import { createCanvas } from "@napi-rs/canvas";
+import { createHash } from "node:crypto";
 import { check, result, type Context, type Input } from "./server";
 import { accessible } from "./library";
 import { paymentsConfigured } from "./payment";
@@ -128,7 +129,7 @@ export async function downloadRights(ctx: Context, materialId: string) {
     return true;
   });
 
-  if (profile.admin) {
+  if (profile.admin && ctx.mfa) {
     return {
       canDownload: true,
       needsPayment: false,
@@ -200,7 +201,14 @@ export async function raster(
       canvasContext: c as unknown as CanvasRenderingContext2D,
       viewport,
     }).promise;
-    c.fillStyle = "rgba(35,70,125,0.18)";
+    // Restore a predictable canvas state after PDF.js rendering; never rely on the page transform.
+    c.resetTransform();
+    c.globalAlpha = 1;
+    c.globalCompositeOperation = "source-over";
+    c.fillStyle = "rgba(35,70,125,0.22)";
+    // A visible per-student fingerprint remains distinct even if a host lacks fonts.
+    const fingerprint = createHash("sha256").update(mark).digest();
+    const cell = Math.max(3, Math.floor(canvas.width / 250));
     c.font =
       "bold " + Math.max(13, Math.floor(canvas.width / 46)) + "px sans-serif";
     for (let y = 70; y < canvas.height + 100; y += canvas.height / 5)
@@ -209,6 +217,12 @@ export async function raster(
         c.translate(x, y);
         c.rotate(-0.35);
         c.fillText(mark, 0, 0, canvas.width * 0.46);
+        // 32-bit visible fingerprint (not a security token) supplements the readable watermark.
+        for (let i = 0; i < 32; i++) {
+          if ((fingerprint[i >> 3] >> (i & 7)) & 1) {
+            c.fillRect((i % 8) * cell, 4 + Math.floor(i / 8) * cell, cell - 1, cell - 1);
+          }
+        }
         c.restore();
       }
     return canvas.toBuffer("image/jpeg", 84);

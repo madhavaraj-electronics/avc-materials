@@ -18,7 +18,11 @@ export function api(
       };
     x.onload = () => {
       if (x.status >= 200 && x.status < 300) {
-        resolve(x.response ?? {});
+        if (!x.response || typeof x.response !== "object") {
+          reject(new Error("The server returned an unexpected response. Confirm the portal API is running, then try again."));
+          return;
+        }
+        resolve(x.response);
       } else {
         const msg =
           x.response?.error ||
