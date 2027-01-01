@@ -12,7 +12,7 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Visit http://localhost:3000. Without Supabase credentials the public landing page and starter navigation work, sign-in explains the missing connection, and APIs return 503. There are no demo users or bypasses. Set SITE_URL to the exact origin without trailing slash. Restart after changing configuration.
+Visit http://localhost:3000. Without Supabase credentials the public landing page and starter navigation work. With only the URL and publishable key, active departments and semesters come from the hosted catalog. Protected APIs return 503 until the server key is configured. There are no demo users or bypasses. Set SITE_URL to the exact origin without trailing slash. Restart after changing configuration.
 
 ## Configure a dedicated Supabase project
 
@@ -62,7 +62,7 @@ npm run e2e
 npm start
 ```
 
-Run browser tests without credentials in a disposable checkout. They launch the production server and use fixtures for approved browsing. PGlite tests use real PostgreSQL with simulated Supabase roles and auth/storage tables. Before rollout, test two student accounts, expired/revoked sessions, MFA recovery, direct storage denials, PDF upload/replacement/deletion, Turnstile and code delivery in staging. Review Supabase Security Advisor and audit logs. Perform an independent security review. Do not log tokens, OTPs, signed payloads, raw documents or PII.
+Browser tests clear Supabase credentials in a separate process on loopback port 3317. They launch the production server and use fixtures for approved browsing. PGlite tests use real PostgreSQL with simulated Supabase roles and auth/storage tables. Before rollout, test two student accounts, expired/revoked sessions, MFA recovery, direct storage denials, PDF upload/replacement/deletion, Turnstile and code delivery in staging. Review Supabase Security Advisor and audit logs. Perform an independent security review. Do not log tokens, OTPs, signed payloads, raw documents or PII.
 
 Initialize Git if necessary. Review git status, stage reviewed files and commit. Create a private GitHub repository, set its origin and push your branch. Enable branch protection, secret scanning, Dependabot and required CI. Import the repository into Vercel using Next.js and Node 24 with npm ci and npm run build. Configure environment variables separately for preview and production. Use a dedicated staging backend for previews. Set SITE_URL and Auth URLs to your HTTPS origin. Check the native canvas binding, PDF fonts, memory, request size and function timeouts on Vercel. Enforce HTTPS, trusted proxy IP forwarding, edge rate limits and alerts for repeated 401/403/429 responses. Tighten the inline-script CSP with per-request nonces before high-risk deployments. Rotate keys on exposure. Limit audit log access and set a retention policy for access logs and stale rate counters.
 

@@ -2,11 +2,10 @@ import { createClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { z } from "zod";
 import { createHash } from "node:crypto";
-export const configured = !!(
-  process.env.SUPABASE_URL &&
-  process.env.SUPABASE_SECRET_KEY &&
-  process.env.SUPABASE_PUBLISHABLE_KEY
+export const catalogConfigured = !!(
+  process.env.SUPABASE_URL && process.env.SUPABASE_PUBLISHABLE_KEY
 );
+export const configured = catalogConfigured && !!process.env.SUPABASE_SECRET_KEY;
 export function client(privileged = false) {
   return createClient(
     process.env.SUPABASE_URL!,

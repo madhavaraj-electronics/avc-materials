@@ -28,8 +28,7 @@ export default function Auth({
       <h2>{actions[action]}</h2>
       {!available && (
         <p role="alert">
-          Student accounts require a Supabase connection. See the setup guide to
-          enable sign-in.
+          Student sign-in and registration are unavailable until the administrator finishes account setup.
         </p>
       )}
       <form

@@ -19,7 +19,7 @@ test("approved student navigates subject and unit using a fixture API", async ({
   page,
 }) => {
   await context.addCookies([
-    { name: "portal", value: "fixture", url: "http://localhost:3000" },
+    { name: "portal", value: "fixture", url: "http://127.0.0.1:3317" },
   ]);
   await page.route("**/api/workspace", (route) =>
     route.fulfill({

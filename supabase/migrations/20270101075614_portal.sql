@@ -97,3 +97,8 @@ return true;
 end $$;
 revoke execute on function settle from public,anon,authenticated;
 grant execute on function settle to service_role;
+
+-- Pin routine resolution to the built-in and application schemas.
+alter function public.throttle(text,integer) set search_path = pg_catalog,public,pg_temp;
+alter function public.library(uuid,jsonb) set search_path = pg_catalog,public,pg_temp;
+alter function public.settle(text,text,integer,text) set search_path = pg_catalog,public,pg_temp;
