@@ -43,6 +43,6 @@
     "supabase": "^3.8.0",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.18",
-    "typescript": "^5.9.3"
+    "typescript": "^7.1.2"
   }
 }
