@@ -11,7 +11,6 @@ export async function parsePdf(data: Uint8Array) {
   const pdf = await import("pdfjs-dist/legacy/build/pdf.mjs");
   return pdf.getDocument({
     data,
-    isEvalSupported: false,
     useSystemFonts: true,
     maxImageSize: 16000000,
     stopAtErrors: true,
